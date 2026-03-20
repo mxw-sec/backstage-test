@@ -1,0 +1,79 @@
+# Agent47 Runtime Settings
+# =========================
+# Edit this file to tune Agent47's behavior without code changes.
+# All thresholds, channels, and integration settings live here.
+
+server:
+  host: "0.0.0.0"
+  port: 8047
+  workers: 4                      # uvicorn workers — increase for high volume
+  log_level: "INFO"               # DEBUG | INFO | WARNING | ERROR
+
+ai:
+  model_config: "config/model.yaml"   # AI model settings (see model.yaml)
+  batch_size: 10                  # max alerts per batch Bedrock call
+  batch_window_ms: 100            # collect for 100ms before batching (high-volume mode)
+
+grouping:
+  window_seconds: 300             # 5 min dedup window — alerts in same group suppressed
+  max_group_size: 50              # cap group size before forcing new group
+  milestone_counts: [5, 10, 25, 50]  # re-notify at these group sizes even if duplicate
+  redis_url: ""                   # leave empty to use in-memory fallback
+  redis_ttl_seconds: 3600         # expire Redis keys after 1 hour
+
+scaling:
+  low_volume_threshold: 10        # alerts/min — below this: inline mode
+  medium_volume_threshold: 600    # alerts/min — above this: Redis queue + worker pool
+  worker_pool_size: 8             # async worker pool size for high-volume mode
+
+logging:
+  decisions_log: "logs/decisions.log"
+  memory_log: "logs/memory.log"
+  compaction_trigger_lines: 1000  # compact when decisions.log hits this many lines
+  compaction_keep_lines: 500      # keep newest N lines after compaction
+  log_rotation_days: 30           # rotate logs after N days (0 = disabled)
+
+actions:
+  slack:
+    enabled: true
+    sev0_channel: "#sev0"
+    incidents_channel: "#incidents"
+    alerts_channel: "#alerts"
+    monitoring_channel: "#monitoring"
+    webhook_url: ""               # override via SLACK_WEBHOOK_URL env var
+
+  squadcast:
+    enabled: true
+    api_url: "https://platform.squadcast.com/api/public/v1"
+    api_key: ""                   # set via SQUADCAST_API_KEY env var
+    # Per-system service IDs are defined in config/critical_systems.md
+    default_p0_service: ""        # fallback if system not found in critical_systems.md
+    default_p1_service: ""        # fallback if system not found in critical_systems.md
+
+  tickets:
+    enabled: false
+    provider: "jira"              # jira | github | linear
+    project_key: "OPS"
+    api_url: ""                   # set via TICKET_API_URL env var
+    api_token: ""                 # set via TICKET_API_TOKEN env var
+
+  bridge:
+    enabled: false                # war-room bridge call for P0
+    provider: "slack_huddle"      # slack_huddle | zoom | teams
+    channel: "#sev0"              # channel to start huddle in
+
+sources:
+  webhook:
+    path: "/webhook/generic"
+    secret_header: "X-Agent47-Secret"
+    secret: ""                    # set via WEBHOOK_SECRET env var
+
+  coralogix:
+    path: "/webhook/coralogix"
+    api_key: ""                   # set via CORALOGIX_API_KEY env var
+    # To add more sources: see skills/sources.md
+
+# Config file paths — change these if you move the files
+critical_systems_file: "config/critical_systems.md"
+tiers_file: "config/tiers.md"
+model_config_file: "config/model.yaml"
