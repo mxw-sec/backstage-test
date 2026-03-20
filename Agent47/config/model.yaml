@@ -1,0 +1,29 @@
+# Agent47 AI Model Configuration
+# ================================
+# To upgrade the AI model: change model_id below and restart the agent.
+# No code changes required anywhere else.
+#
+# AWS Bedrock model IDs follow the format: anthropic.claude-<variant>-<version>
+# Check https://docs.aws.amazon.com/bedrock/latest/userguide/model-ids.html
+# for the latest available model IDs.
+
+bedrock:
+  region: us-east-1                                    # AWS region for Bedrock API
+  model_id: anthropic.claude-haiku-4-5                 # Primary model (fast + cost-effective)
+  fallback_model_id: anthropic.claude-haiku-4-5        # Fallback if primary unavailable
+  max_tokens: 512                                      # Keep low for speed and cost
+  temperature: 0.1                                     # Near-deterministic for consistent classification
+  timeout_seconds: 2                                   # Hard limit — never exceed 3s SLA budget
+
+# Rule-based fallback classifier
+# Used automatically when Bedrock is unreachable or times out.
+# Requires no AI — pure keyword + severity + critical_systems.md matching.
+fallback:
+  enabled: true
+  mode: keyword_match                                  # Options: keyword_match
+
+# Model upgrade notes:
+# - When Haiku 4.6+ is released: update model_id above
+# - If switching to Sonnet for higher accuracy: update model_id, increase max_tokens to 1024
+# - If switching providers (e.g., to Mistral on Bedrock): update model_id format accordingly
+# - Auth is always via IAM role/instance profile — no API keys needed
